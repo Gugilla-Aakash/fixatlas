@@ -1,5 +1,0 @@
-# Serve the Google Search Console verification file at its exact .html URL
-# with HTTP 200 instead of Cloudflare Pages' default 308 to the extensionless
-# path. The file itself (public/google*.html) is untouched.
-# NOTE: keep this rule if the verification token file is ever regenerated:
-/google8a25a2ea3a6dbd41.html /google8a25a2ea3a6dbd41.html 200
