@@ -190,6 +190,7 @@ const home = read('index.html');
 check('no ad script on homepage by default', !home.includes('adsbygoogle'));
 check('no ad placeholder rendered by default', !home.includes('ad-slot'));
 check('google-adsense-account meta present while ads disabled', home.includes('name="google-adsense-account"'));
+check('ads.txt contains publisher line', read('ads.txt').trim() === 'google.com, pub-1108286065744340, DIRECT, f08c47fec0942fa0');
 
 // --- SVG assets: valid, non-self-closing roots (browsers reject junk-after-root) ---
 for (const dir of ['public/images']) {
