@@ -189,6 +189,7 @@ check('no broken internal links', broken.length === 0, broken.slice(0, 10).join(
 const home = read('index.html');
 check('no ad script on homepage by default', !home.includes('adsbygoogle'));
 check('no ad placeholder rendered by default', !home.includes('ad-slot'));
+check('google-adsense-account meta present while ads disabled', home.includes('name="google-adsense-account"'));
 
 // --- SVG assets: valid, non-self-closing roots (browsers reject junk-after-root) ---
 for (const dir of ['public/images']) {
