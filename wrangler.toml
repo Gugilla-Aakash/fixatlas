@@ -1,11 +1,24 @@
-# Cloudflare Pages configuration for FixAtlas (static Astro output).
-# Used by `wrangler pages deploy dist`. When deploying via the Cloudflare
-# dashboard's Git integration, set the same values there:
-#   Build command:        npm run build
-#   Build output dir:     dist
-#   Production env vars:  see DEPLOYMENT.md (SITE_URL, PUBLIC_CONTACT_EMAIL,
-#                         WEB3FORMS_ACCESS_KEY [server-side secret, no PUBLIC_
-#                         prefix], PUBLIC_ADS_ENABLED=false)
-name = "fixatlas"
+# Cloudflare Pages configuration for FixAtlas (static Astro output +
+# the /api/contact Pages Function). This file is the source of truth for
+# non-secret environment variables: the dashboard shows env vars as managed
+# by wrangler.toml, so change values HERE, not only in the dashboard.
+#
+# Git integration (dashboard): Build command `npm run build`, output `dist`.
+# The build-time SITE_URL is resolved in astro.config.mjs (explicit SITE_URL
+# env > CF_PAGES_PROJECT_NAME-derived https://<project>.pages.dev > localhost
+# for local dev), and the [vars] below pin the same production origin for the
+# Pages Function runtime.
+#
+# REQUIRED RUNTIME SECRET (never put it in this file or in [vars]):
+#   WEB3FORMS_ACCESS_KEY — set as a Pages *secret* environment variable
+#   (Production, and Preview if used), e.g. dashboard → Settings →
+#   Environment variables → Add variable (mark Secret), or after
+#   `wrangler login`:  wrangler pages secret put WEB3FORMS_ACCESS_KEY --project-name fixatlas-7cc
+name = "fixatlas-7cc"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
+
+[vars]
+SITE_URL = "https://fixatlas-7cc.pages.dev"
+PUBLIC_CONTACT_EMAIL = "gugillaaakash6@gmail.com"
+PUBLIC_ADS_ENABLED = "false"

@@ -24,7 +24,7 @@ git status            # verify: nothing to commit, .env not listed
 
 ## 2. Create the Pages project
 
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → select the repo. Name the project **`fixatlas`** so the production origin is `https://fixatlas.pages.dev` (used as `SITE_URL` below; if you choose another name, use the assigned `*.pages.dev` origin instead).
+1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → select the repo. The project already exists as **`fixatlas-7cc`** (`fixatlas` was taken), so the production origin is `https://fixatlas-7cc.pages.dev`. That origin is pinned in `wrangler.toml` `[vars]` and auto-derived at build time from `CF_PAGES_PROJECT_NAME` (see `astro.config.mjs`), so Git builds cannot regress to localhost canonicals. If you ever add a custom domain, update `SITE_URL` in `wrangler.toml` `[vars]` and set the dashboard build variable to match, then redeploy.
 2. Build settings:
    - Framework preset: **Astro** (or None)
    - Build command: `npm run build`
@@ -34,18 +34,18 @@ git status            # verify: nothing to commit, .env not listed
 
    | Variable | Value |
    | --- | --- |
-   | `SITE_URL` | `https://<your-project>.pages.dev` now; later your custom domain, e.g. `https://fixatlas.com` |
+   | `SITE_URL` | `https://fixatlas-7cc.pages.dev` (also pinned in `wrangler.toml` `[vars]`; belt-and-braces build var) |
    | `PUBLIC_CONTACT_EMAIL` | `gugillaaakash6@gmail.com` |
-   | `WEB3FORMS_ACCESS_KEY` | your Web3Forms access key — **server-side secret, no `PUBLIC_` prefix** (it is read only by the `/api/contact` Pages Function; a `PUBLIC_` version would leak into the browser bundle) |
+   | `WEB3FORMS_ACCESS_KEY` | **Required runtime secret.** Your Web3Forms access key — **server-side secret, no `PUBLIC_` prefix**, marked as a Secret (Production; add Preview too if preview deployments must send mail). It is read only by the `/api/contact` Pages Function (`env.WEB3FORMS_ACCESS_KEY`); a `PUBLIC_` version would leak into the browser bundle. Set it in the dashboard (Settings → Environment variables) or, after `wrangler login`, with `wrangler pages secret put WEB3FORMS_ACCESS_KEY --project-name fixatlas-7cc`. Never put it in `wrangler.toml`, `[vars]`, git, or chat. Changing it requires a new deployment to take effect. |
    | `PUBLIC_ADS_ENABLED` | `false` |
    | `NODE_VERSION` | `22` (optional; ensures the build image matches local Node) |
 
-   ⚠️ If `SITE_URL` is missing, the build warns and canonicals/sitemap/robots fall back to `http://localhost:4321` — always set it. Never commit `.env`.
+   ⚠️ Non-secret vars are managed by `wrangler.toml` `[vars]` (the dashboard reflects this) — change them there, then redeploy. The secret is the exception. On Cloudflare Git builds the canonical origin is additionally auto-derived from `CF_PAGES_PROJECT_NAME`, so it cannot fall back to localhost there; a purely local production build without `SITE_URL` still warns and uses localhost. Never commit `.env`.
 
 4. Save and **Deploy site**. First deployment takes a few minutes.
 
 Alternative without Git: build locally with the env vars set, then
-`npm run build && npx wrangler pages deploy dist --project-name fixatlas`
+`SITE_URL=https://fixatlas-7cc.pages.dev npm run build && npx wrangler pages deploy dist --project-name fixatlas-7cc`
 (`wrangler.toml` already points at `dist`). Note the Dashboard/Git route is
 recommended so rebuilds pick up env changes reproducibly.
 
@@ -68,9 +68,9 @@ the WAF rule is a second, edge-level layer.
 
 ## 3. Verify the production deployment (2 minutes)
 
-Open `https://<your-project>.pages.dev` and check:
+Open `https://fixatlas-7cc.pages.dev` and check:
 
-- [ ] View source / DevTools: canonical URL is `https://<your-project>.pages.dev/...` (not localhost).
+- [ ] View source / DevTools: canonical URL is `https://fixatlas-7cc.pages.dev/...` (not localhost).
 - [ ] `/sitemap-index.xml` lists only your domain URLs; `/robots.txt` Sitemap line matches.
 - [ ] Response headers include the CSP from `public/_headers` (DevTools → Network → response headers, or `curl -I <url>`).
 - [ ] `/contact/` form is enabled; send a test message and confirm it arrives at `gugillaaakash6@gmail.com`.
