@@ -88,7 +88,8 @@ for (const slug of catSlugs) {
 }
 
 // --- Metadata: unique titles/descriptions, canonicals ---
-const htmlFiles = [...walk(dist)].filter((f) => f.endsWith('.html') && f !== '404.html');
+// 404 and search-engine verification files (google*.html) are not pages: exclude from metadata checks.
+const htmlFiles = [...walk(dist)].filter((f) => f.endsWith('.html') && f !== '404.html' && !/^google[0-9a-f]+\.html$/.test(f));
 const titles = new Map();
 const descriptions = new Map();
 for (const f of htmlFiles) {
