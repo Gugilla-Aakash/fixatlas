@@ -62,12 +62,14 @@ const email = import.meta.env.PUBLIC_CONTACT_EMAIL || 'gugillaaakash6@gmail.com'
 
   <h2>5. Contact Form Submissions &amp; Web3Forms</h2>
   <p>
-    Our <a href="/contact/">Contact page</a> form is submitted directly from your browser to
-    Web3Forms (<a href="https://web3forms.com" rel="noopener noreferrer" target="_blank">web3forms.com</a>),
-    a form-processing service, which forwards your submission to our email inbox. When you submit
-    the form, Web3Forms processes the information you enter — your name, email address, the topic
-    you selected, and your message — solely to deliver that message to us so we can respond to
-    your inquiry.
+    Our <a href="/contact/">Contact page</a> form submits to a server function on our own
+    hosting (Cloudflare Pages), which forwards your submission to Web3Forms
+    (<a href="https://web3forms.com" rel="noopener noreferrer" target="_blank">web3forms.com</a>),
+    a form-processing service, which delivers it to our email inbox. Your browser communicates only
+    with our own origin, and the Web3Forms access key is held server-side and never sent to your
+    browser. When you submit the form, Web3Forms processes the information you enter — your name,
+    email address, the topic you selected, and your message — solely to deliver that message to us
+    so we can respond to your inquiry.
   </p>
   <p>
     To prevent spam and abuse, Web3Forms may also process limited technical information related to

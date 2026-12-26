@@ -10,7 +10,7 @@ Full instructions: **DEPLOYMENT.md**.
 4. Set environment variables in your host's dashboard:
    - `SITE_URL=https://fixatlas.pages.dev`
    - `PUBLIC_CONTACT_EMAIL=gugillaaakash6@gmail.com`
-   - `PUBLIC_WEB3FORMS_KEY=` *(required for the contact form: Web3Forms access key for the monitored inbox; submissions are delivered by Web3Forms — see `/contact/`)*
+   - `WEB3FORMS_ACCESS_KEY=` *(required, server-side only — no PUBLIC_ prefix: read by the /api/contact Pages Function; never exposed to the browser)*
 
 ## Step 2: Index in Google Search Console
 1. Add your domain in [Google Search Console](https://search.google.com/search-console).

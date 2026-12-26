@@ -4,13 +4,11 @@ import Breadcrumb from '../components/Breadcrumb.astro';
 import { Send, ArrowRight } from 'lucide-astro';
 import '../styles/field-guide.css';
 
-// Web3Forms access key is injected at build time from PUBLIC_WEB3FORMS_KEY
-// (set it locally in .env for dev and in the Cloudflare Pages dashboard for
-// production builds). No server endpoint is needed, so this works on free
-// static hosting.
+// Submissions go to the same-origin Pages Function at /api/contact
+// (functions/api/contact.ts), which holds the Web3Forms access key as a
+// server-side secret. No key is ever sent to the browser or baked into
+// this static build.
 const recipient = import.meta.env.PUBLIC_CONTACT_EMAIL || 'gugillaaakash6@gmail.com';
-const accessKey = (import.meta.env.PUBLIC_WEB3FORMS_KEY || '').trim();
-const enabled = !!accessKey && !/placeholder|your[_-]/i.test(accessKey);
 ---
 <BaseLayout title="Contact FixAtlas" description="Suggest a guide, report a correction or ask about FixAtlas." path="/contact/">
   <div class="container contact-layout">
@@ -20,11 +18,8 @@ const enabled = !!accessKey && !/placeholder|your[_-]/i.test(accessKey);
     <div class="contact-grid">
       <section class="contact-compose" aria-labelledby="compose-title">
         <h2 id="compose-title">Send a message</h2>
-        {!enabled && (
-          <p class="contact-notice">The online form is not configured yet. You can copy the contact address while setup is being completed.</p>
-        )}
-        <form id="contact-form" data-key={accessKey} data-ready={String(enabled)} novalidate>
-          <fieldset disabled={!enabled}>
+        <form id="contact-form" novalidate>
+          <fieldset>
             <div class="contact-pair">
               <div>
                 <label for="contact-name">Name</label>
@@ -51,7 +46,7 @@ const enabled = !!accessKey && !/placeholder|your[_-]/i.test(accessKey);
             {/* Honeypot: real visitors never see or tick this; bots that fill it are dropped. */}
             <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" hidden aria-hidden="true" />
             <p class="contact-note">Submission data is processed by Web3Forms to deliver your message. <a href="/privacy-policy/">Privacy policy</a>.</p>
-            <button class="btn contact-send" type="submit" disabled={!enabled}>
+            <button class="btn contact-send" type="submit">
               <Send size={17} aria-hidden="true" />
               <span class="contact-send-label">Send message</span>
               <span class="contact-spinner" aria-hidden="true" hidden></span>
@@ -140,7 +135,7 @@ const enabled = !!accessKey && !/placeholder|your[_-]/i.test(accessKey);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (submitting || form.dataset.ready !== 'true') return;
+    if (submitting) return;
 
     const data = new FormData(form);
     // Honeypot filled -> almost certainly a bot. Drop silently, no network call.
@@ -157,16 +152,9 @@ const enabled = !!accessKey && !/placeholder|your[_-]/i.test(accessKey);
     const email = String(data.get('email') ?? '').trim();
     const topic = String(data.get('topic') ?? 'Other');
     const message = String(data.get('message') ?? '').trim();
-    const payload = {
-      access_key: form.dataset.key,
-      name,
-      email,
-      subject: `FixAtlas · ${topic}`,
-      topic,
-      message,
-      from_name: 'FixAtlas contact',
-      botcheck: '',
-    };
+    // No access key, subject or provider details on the client: the server
+    // function validates everything and builds the upstream payload itself.
+    const payload = { name, email, topic, message, botcheck: '' };
 
     submitting = true;
     fieldset.disabled = true;
@@ -180,7 +168,7 @@ const enabled = !!accessKey && !/placeholder|your[_-]/i.test(accessKey);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch('https://api.web3forms.com/submit', {
+      const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload),
@@ -189,7 +177,7 @@ const enabled = !!accessKey && !/placeholder|your[_-]/i.test(accessKey);
       let result: { success?: boolean } | null = null;
       try { result = await response.json(); } catch { result = null; }
       if (!response.ok || result?.success !== true) throw new Error('Submission failed');
-      // Only clear the form and show success once Web3Forms confirms delivery.
+      // Only clear the form and show success once the server confirms delivery.
       form.reset();
       (['name', 'email', 'message'] as FieldName[]).forEach((f) => setError(f, null));
       showStatus('Thank you — your message was submitted successfully.', 'success');

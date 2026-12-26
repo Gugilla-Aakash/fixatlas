@@ -1,8 +1,10 @@
 # Deploying FixAtlas on Cloudflare Pages (free tier, $0)
 
-Static Astro build → `dist/`. No server runtime, no database, no paid services.
-The contact form posts from the browser to Web3Forms (free plan limits apply —
-check web3forms.com for current quotas).
+Static Astro build → `dist/`, plus one Cloudflare Pages Function (`/api/contact`)
+for the contact form. No database, no paid services. The browser posts only to
+our own origin; the function forwards server-side to Web3Forms using the
+`WEB3FORMS_ACCESS_KEY` secret, which **never** appears in the built site or in
+any browser traffic (Web3Forms free-plan submission limits still apply).
 
 ## 1. Put the project on GitHub (one time)
 
@@ -34,7 +36,7 @@ git status            # verify: nothing to commit, .env not listed
    | --- | --- |
    | `SITE_URL` | `https://<your-project>.pages.dev` now; later your custom domain, e.g. `https://fixatlas.com` |
    | `PUBLIC_CONTACT_EMAIL` | `gugillaaakash6@gmail.com` |
-   | `PUBLIC_WEB3FORMS_KEY` | your Web3Forms access key (the same one in your local `.env`) |
+   | `WEB3FORMS_ACCESS_KEY` | your Web3Forms access key — **server-side secret, no `PUBLIC_` prefix** (it is read only by the `/api/contact` Pages Function; a `PUBLIC_` version would leak into the browser bundle) |
    | `PUBLIC_ADS_ENABLED` | `false` |
    | `NODE_VERSION` | `22` (optional; ensures the build image matches local Node) |
 
@@ -47,6 +49,23 @@ Alternative without Git: build locally with the env vars set, then
 (`wrangler.toml` already points at `dist`). Note the Dashboard/Git route is
 recommended so rebuilds pick up env changes reproducibly.
 
+### Local development with the contact function
+
+Plain `npm run dev` (Astro) serves the pages but cannot run `/api/contact`
+(submissions will show the preserved-input error). For full-stack local dev:
+
+```bash
+# .dev.vars in the project root (gitignored — never commit):
+# WEB3FORMS_ACCESS_KEY=<your key>
+npm run build
+npx wrangler pages dev dist --port 4321
+```
+
+Optional hardening: add a Cloudflare WAF rate-limiting rule for `POST /api/contact`
+(Security → WAF → Rate limiting, e.g. 10 requests/minute/IP). The function also
+rate-limits and honeypot/origin/validation-checks every submission server-side;
+the WAF rule is a second, edge-level layer.
+
 ## 3. Verify the production deployment (2 minutes)
 
 Open `https://<your-project>.pages.dev` and check:
@@ -55,6 +74,7 @@ Open `https://<your-project>.pages.dev` and check:
 - [ ] `/sitemap-index.xml` lists only your domain URLs; `/robots.txt` Sitemap line matches.
 - [ ] Response headers include the CSP from `public/_headers` (DevTools → Network → response headers, or `curl -I <url>`).
 - [ ] `/contact/` form is enabled; send a test message and confirm it arrives at `gugillaaakash6@gmail.com`.
+- [ ] Page source of `/contact/` and its JS contains no access key and no `api.web3forms.com` reference (the browser only talks to `/api/contact`).
 - [ ] Search works (`/search/?q=wifi`), mobile menu opens, theme toggle persists after reload.
 - [ ] A bogus URL (e.g. `/nope/`) shows the custom 404 page.
 - [ ] Cookie banner: “Essential only” dismisses it and it stays dismissed after reload; footer “Cookie preferences” reopens it.

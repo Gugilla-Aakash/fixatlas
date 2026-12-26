@@ -28,7 +28,7 @@ Copy `.env.example` to `.env` and set:
 
 - `SITE_URL` — canonical origin used for canonical URLs, Open Graph URLs, `robots.txt` and the sitemap. **Set this to your real domain before deploying.**
 - `PUBLIC_CONTACT_EMAIL` — address shown on the contact page.
-- `PUBLIC_WEB3FORMS_KEY` — Web3Forms access key for the contact form (build-time; set it in your host's environment too — see `DEPLOYMENT.md`).
+- `WEB3FORMS_ACCESS_KEY` — **server-side only** Web3Forms key, read by the `/api/contact` Pages Function (`functions/api/contact.ts`); never expose it as a `PUBLIC_` variable or in the browser bundle. Locally, put it in `.dev.vars` (gitignored) and run `wrangler pages dev` after building — see `DEPLOYMENT.md`.
 - AdSense variables — leave `PUBLIC_ADS_ENABLED=false` until you have a real, approved publisher ID (see below).
 
 ## Content model

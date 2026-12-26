@@ -4,7 +4,8 @@
 #   Build command:        npm run build
 #   Build output dir:     dist
 #   Production env vars:  see DEPLOYMENT.md (SITE_URL, PUBLIC_CONTACT_EMAIL,
-#                         PUBLIC_WEB3FORMS_KEY, PUBLIC_ADS_ENABLED=false)
+#                         WEB3FORMS_ACCESS_KEY [server-side secret, no PUBLIC_
+#                         prefix], PUBLIC_ADS_ENABLED=false)
 name = "fixatlas"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"

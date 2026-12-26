@@ -165,6 +165,25 @@ for (const f of htmlFiles) {
 }
 check('no broken internal links', broken.length === 0, broken.slice(0, 10).join('; '));
 
+// --- Contact form security: no key/provider endpoint in the client build ---
+{
+  const contactHtml = read('contact/index.html');
+  check('contact: no access_key in built page', !contactHtml.includes('access_key'));
+  check('contact: browser does not call Web3Forms directly', !contactHtml.includes('api.web3forms.com'));
+  check('contact: form posts to same-origin /api/contact', contactHtml.includes('/api/contact')
+    || [...walk(dist)].filter((f) => f.endsWith('.js')).some((f) => read(f).includes('/api/contact')));
+  check('contact: Pages Function source exists with server-side key', (() => {
+    try {
+      const fn = readFileSync(join(root, 'functions/api/contact.ts'), 'utf8');
+      return fn.includes('WEB3FORMS_ACCESS_KEY') && !fn.includes('PUBLIC_WEB3FORMS_KEY');
+    } catch { return false; }
+  })());
+  // No built JS asset may contain the provider endpoint or an access_key field.
+  const jsAssets = [...walk(dist)].filter((f) => f.endsWith('.js'));
+  const leaked = jsAssets.filter((f) => { const s = read(f); return s.includes('api.web3forms.com') || s.includes('access_key'); });
+  check('contact: no key/endpoint leak in built JS assets', leaked.length === 0, leaked.join(', '));
+}
+
 // --- AdSense: disabled by default ---
 const home = read('index.html');
 check('no ad script on homepage by default', !home.includes('adsbygoogle'));

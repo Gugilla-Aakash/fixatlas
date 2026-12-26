@@ -1,16 +1,18 @@
 # Security headers for Cloudflare Pages (applied to every response).
 # CSP notes: 'unsafe-inline' is required for the inline theme script,
-# cookie-consent script and a few inline onclick handlers; connect-src
-# allows only this origin plus the Web3Forms API used by the contact form.
-# If Google AdSense is ever enabled, its script/frame/font origins must be
-# added here deliberately (see BaseLayout) — do not loosen blindly.
+# cookie-consent script and a few inline onclick handlers. connect-src is
+# locked to this origin only: the contact form posts to the same-origin
+# /api/contact Pages Function, which talks to Web3Forms server-side (the
+# browser never contacts Web3Forms and never sees its access key).
+# If Google AdSense is ever enabled, its script/frame/font/connect origins
+# must be added here deliberately (see BaseLayout) — do not loosen blindly.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.web3forms.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 # Hashed build assets can be cached forever; HTML and /_astro filenames are
 # content-addressed by the build.
