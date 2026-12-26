@@ -6,21 +6,23 @@ check web3forms.com for current quotas).
 
 ## 1. Put the project on GitHub (one time)
 
-This folder is not yet a git repo. From the project root:
+This folder is already a local git repo with a clean initial commit (verified:
+`.env`, `dist/`, `node_modules/`, `.astro/`, `.fixatlas-backups/`, `.wrangler/` are
+gitignored and no credentials are in the committed files). Remaining steps:
+
+1. On github.com, create a new **empty** repository named `fixatlas` (Public is fine; do not initialize it with a README/license).
+2. From the project root:
 
 ```bash
-git init
-git add -A            # .env is gitignored — verify: git status shows no .env
-git commit -m "FixAtlas site"
 git branch -M main
-# create an empty repo named fixatlas on github.com, then:
 git remote add origin https://github.com/<you>/fixatlas.git
 git push -u origin main
+git status            # verify: nothing to commit, .env not listed
 ```
 
 ## 2. Create the Pages project
 
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → select the repo.
+1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → select the repo. Name the project **`fixatlas`** so the production origin is `https://fixatlas.pages.dev` (used as `SITE_URL` below; if you choose another name, use the assigned `*.pages.dev` origin instead).
 2. Build settings:
    - Framework preset: **Astro** (or None)
    - Build command: `npm run build`
