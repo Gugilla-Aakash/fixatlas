@@ -1,0 +1,253 @@
+---
+import { render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import {
+  getPublishedGuides,
+  getRelatedGuides,
+  slugify,
+  routeClassFor,
+  formatDate,
+  estimateReadingMinutes,
+  type Guide,
+} from '../../lib/guides';
+
+export const getStaticPaths = (async () => {
+  const guides = await getPublishedGuides();
+  return guides.map((guide) => ({ params: { slug: guide.id }, props: { guide } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  guide: Guide;
+}
+
+const { guide } = Astro.props;
+const { Content, headings } = await render(guide);
+const published = await getPublishedGuides();
+const related = getRelatedGuides(guide, published);
+const toc = headings.filter((h) => h.depth === 2);
+const categorySlug = slugify(guide.data.category);
+const readMins = estimateReadingMinutes(guide.body);
+const siteUrl = (Astro.site ?? new URL('http://localhost:4321')).toString().replace(/\/$/, '');
+
+const articleJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: guide.data.title,
+  description: guide.data.description,
+  datePublished: guide.data.pubDate.toISOString(),
+  dateModified: guide.data.updatedDate.toISOString(),
+  mainEntityOfPage: new URL(`/guide/${guide.id}/`, siteUrl).toString(),
+  author: { '@type': 'Organization', name: 'FixAtlas', url: siteUrl },
+  publisher: { '@type': 'Organization', name: 'FixAtlas', url: siteUrl },
+  ...(guide.data.guideImage ? { image: new URL(guide.data.guideImage, siteUrl).toString() } : {}),
+};
+---
+
+<BaseLayout
+  title={guide.data.title}
+  description={guide.data.description}
+  path={`/guide/${guide.id}/`}
+  ogType="article"
+  image={guide.data.guideImage}
+  imageAlt={guide.data.guideImageAlt}
+  jsonLd={articleJsonLd}
+  showProgress={true}
+>
+  <div class="container">
+    <Breadcrumb
+      items={[
+        { label: 'Home', href: '/' },
+        { label: 'Topics', href: '/categories/' },
+        { label: guide.data.category, href: `/category/${categorySlug}/` },
+        { label: guide.data.title },
+      ]}
+    />
+    <div class:list={['article-layout', routeClassFor(categorySlug)]}>
+      <article>
+        <div class="article-head">
+          <h1>{guide.data.title}</h1>
+          <div class="byline-pills">
+            {guide.data.platform && <span class="meta-pill primary">{guide.data.platform}</span>}
+            <span class="meta-pill">{readMins} min read</span>
+            <span class="meta-pill">Reviewed {formatDate(guide.data.updatedDate)}</span>
+            {guide.data.sources.length > 0 && (
+              <span class="meta-pill safe">✓ {guide.data.sources.length} official {guide.data.sources.length === 1 ? 'source' : 'sources'}</span>
+            )}
+          </div>
+          {guide.data.summary && (
+            <div class="answer-box">
+              <span class="answer-label">The short answer</span>
+              <p>{guide.data.summary}</p>
+            </div>
+          )}
+        </div>
+
+        <div class="step-tracker" id="step-tracker" hidden>
+          <span id="step-tracker-label">Troubleshooting progress: 0 of 0 steps done</span>
+          <div class="step-tracker-bar"><div class="step-tracker-fill" id="step-tracker-fill"></div></div>
+        </div>
+
+        {toc.length > 1 && (
+          <div class="toc-mobile">
+            <details class="toc-details">
+              <summary>In this guide</summary>
+              <nav class="toc" aria-label="Table of contents">
+                <ol>
+                  {toc.map((h) => (
+                    <li><a href={`#${h.slug}`}>{h.text}</a></li>
+                  ))}
+                </ol>
+              </nav>
+            </details>
+          </div>
+        )}
+
+        <div class="prose" id="guide-prose">
+          <Content />
+        </div>
+
+        <div class="feedback-card" aria-label="Guide feedback">
+          <p id="feedback-prompt">Did this guide solve your problem?</p>
+          <div class="feedback-actions">
+            <button type="button" class="fb-btn" data-fb="yes">Yes, fixed it</button>
+            <button type="button" class="fb-btn" data-fb="no">Still stuck</button>
+            <button type="button" class="fb-btn" id="copy-link-btn">Copy link</button>
+          </div>
+        </div>
+
+        <p class="meta">Published by <a href="/about/">FixAtlas editorial team</a> on {formatDate(guide.data.pubDate)} · <a href="/contact/">Report an outdated step</a></p>
+        <AdSlot slot="article" />
+
+        {guide.data.sources.length > 0 && (
+          <section class="sources" aria-labelledby="sources-heading">
+            <h2 id="sources-heading">Official sources</h2>
+            <ol>
+              {guide.data.sources.map((s) => (
+                <li>
+                  <a href={s.url} rel="noopener noreferrer" target="_blank">{s.label}</a>
+                </li>
+              ))}
+            </ol>
+            <p class="src-note">
+              Official help pages change over time. If a menu name differs in your app version,
+              check the source above for the current wording.
+            </p>
+          </section>
+        )}
+      </article>
+
+      <aside class="toc-rail" aria-label="Article navigation">
+        {toc.length > 1 && (
+          <nav class="toc" aria-labelledby="toc-heading">
+            <h2 id="toc-heading">In this guide</h2>
+            <ol>
+              {toc.map((h) => (
+                <li><a href={`#${h.slug}`} data-toc-link={h.slug}>{h.text}</a></li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        {related.length > 0 && (
+          <nav class="rail-related" aria-labelledby="related-heading">
+            <h2 id="related-heading">Related fixes</h2>
+            <ul>
+              {related.map((g) => (
+                <li><a href={`/guide/${g.id}/`}>{g.data.title}</a></li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </aside>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // 1. Reading progress bar
+  const bar = document.getElementById('reading-progress');
+  if (bar) {
+    window.addEventListener('scroll', () => {
+      const doc = document.documentElement;
+      const pct = Math.min(100, Math.max(0, (doc.scrollTop / Math.max(1, doc.scrollHeight - doc.clientHeight)) * 100));
+      bar.style.width = pct + '%';
+    }, { passive: true });
+  }
+
+  // 2. Interactive step-by-step checklist for "## Step N:" headings
+  const prose = document.getElementById('guide-prose');
+  const tracker = document.getElementById('step-tracker');
+  const trackerLabel = document.getElementById('step-tracker-label');
+  const trackerFill = document.getElementById('step-tracker-fill');
+  if (prose && tracker && trackerLabel && trackerFill) {
+    const stepHeads = Array.from(prose.querySelectorAll('h2')).filter((h) => /^Step\s+\d+/i.test(h.textContent || ''));
+    if (stepHeads.length >= 2) {
+      tracker.hidden = false;
+      const buttons: HTMLButtonElement[] = [];
+      const refresh = () => {
+        const done = buttons.filter((b) => b.getAttribute('aria-pressed') === 'true').length;
+        trackerLabel.textContent = `Troubleshooting progress: ${done} of ${buttons.length} steps tried`;
+        trackerFill.style.width = `${Math.round((done / buttons.length) * 100)}%`;
+      };
+      for (const h of stepHeads) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'step-check-btn';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.textContent = 'Mark tried';
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('aria-pressed') !== 'true';
+          btn.setAttribute('aria-pressed', String(next));
+          btn.textContent = next ? '✓ Tried' : 'Mark tried';
+          refresh();
+        });
+        h.appendChild(btn);
+        buttons.push(btn);
+      }
+      refresh();
+    }
+  }
+
+  // 3. Scroll-spy TOC highlight
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  if (tocLinks.length && 'IntersectionObserver' in window) {
+    const obs = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          for (const a of tocLinks) a.classList.toggle('active', a.dataset.tocLink === id);
+        }
+      }
+    }, { rootMargin: '-18% 0px -70% 0px' });
+    for (const a of tocLinks) {
+      const target = document.getElementById(a.dataset.tocLink || '');
+      if (target) obs.observe(target);
+    }
+  }
+
+  // 4. Helpfulness & Copy Link
+  const prompt = document.getElementById('feedback-prompt');
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-fb]')) {
+    btn.addEventListener('click', () => {
+      for (const b of document.querySelectorAll('[data-fb]')) b.classList.remove('active');
+      btn.classList.add('active');
+      if (prompt) {
+        prompt.textContent = btn.dataset.fb === 'yes'
+          ? 'Glad that helped! Bookmark FixAtlas anytime you hit a snag.'
+          : 'Sorry you are still stuck — let us know your device and app version on the Contact page.';
+      }
+    });
+  }
+  const copyBtn = document.getElementById('copy-link-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        copyBtn.textContent = '✓ Link copied';
+        setTimeout(() => { copyBtn.textContent = 'Copy link'; }, 2200);
+      } catch {}
+    });
+  }
+</script>

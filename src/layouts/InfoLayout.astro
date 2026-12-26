@@ -1,0 +1,25 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+}
+
+const { title, description, path } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} path={path}>
+  <div class="container narrow">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: title }]} />
+    <div class="page-head">
+      <h1>{title}</h1>
+      
+    </div>
+    <div class="prose info-body">
+      <slot />
+    </div>
+  </div>
+</BaseLayout>

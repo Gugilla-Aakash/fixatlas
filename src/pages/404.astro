@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Page not found"
+  description="That page does not exist on FixAtlas. Search or browse categories to find a guide."
+  path="/404.html"
+  noindex={true}
+>
+  <div class="container narrow not-found">
+    <p class="code" aria-hidden="true">404</p>
+    <h1>Page not found</h1>
+    <p>The page you’re looking for may have moved, or the address may be mistyped.</p>
+    <p>
+      <a class="btn" href="/search/">Search guides</a>
+    </p>
+    <p><a href="/categories/">Browse all categories</a> · <a href="/">Go to homepage</a></p>
+  </div>
+</BaseLayout>

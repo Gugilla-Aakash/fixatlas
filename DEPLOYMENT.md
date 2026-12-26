@@ -1,0 +1,79 @@
+# Deploying FixAtlas on Cloudflare Pages (free tier, $0)
+
+Static Astro build → `dist/`. No server runtime, no database, no paid services.
+The contact form posts from the browser to Web3Forms (free plan limits apply —
+check web3forms.com for current quotas).
+
+## 1. Put the project on GitHub (one time)
+
+This folder is not yet a git repo. From the project root:
+
+```bash
+git init
+git add -A            # .env is gitignored — verify: git status shows no .env
+git commit -m "FixAtlas site"
+git branch -M main
+# create an empty repo named fixatlas on github.com, then:
+git remote add origin https://github.com/<you>/fixatlas.git
+git push -u origin main
+```
+
+## 2. Create the Pages project
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → select the repo.
+2. Build settings:
+   - Framework preset: **Astro** (or None)
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Root directory: `/` (leave empty)
+3. **Environment variables** (Settings → Environment variables → Production; add the same as Preview if you use preview deployments). These are read at **build time**, so changing them requires a new deployment:
+
+   | Variable | Value |
+   | --- | --- |
+   | `SITE_URL` | `https://<your-project>.pages.dev` now; later your custom domain, e.g. `https://fixatlas.com` |
+   | `PUBLIC_CONTACT_EMAIL` | `gugillaaakash6@gmail.com` |
+   | `PUBLIC_WEB3FORMS_KEY` | your Web3Forms access key (the same one in your local `.env`) |
+   | `PUBLIC_ADS_ENABLED` | `false` |
+   | `NODE_VERSION` | `22` (optional; ensures the build image matches local Node) |
+
+   ⚠️ If `SITE_URL` is missing, the build warns and canonicals/sitemap/robots fall back to `http://localhost:4321` — always set it. Never commit `.env`.
+
+4. Save and **Deploy site**. First deployment takes a few minutes.
+
+Alternative without Git: build locally with the env vars set, then
+`npm run build && npx wrangler pages deploy dist --project-name fixatlas`
+(`wrangler.toml` already points at `dist`). Note the Dashboard/Git route is
+recommended so rebuilds pick up env changes reproducibly.
+
+## 3. Verify the production deployment (2 minutes)
+
+Open `https://<your-project>.pages.dev` and check:
+
+- [ ] View source / DevTools: canonical URL is `https://<your-project>.pages.dev/...` (not localhost).
+- [ ] `/sitemap-index.xml` lists only your domain URLs; `/robots.txt` Sitemap line matches.
+- [ ] Response headers include the CSP from `public/_headers` (DevTools → Network → response headers, or `curl -I <url>`).
+- [ ] `/contact/` form is enabled; send a test message and confirm it arrives at `gugillaaakash6@gmail.com`.
+- [ ] Search works (`/search/?q=wifi`), mobile menu opens, theme toggle persists after reload.
+- [ ] A bogus URL (e.g. `/nope/`) shows the custom 404 page.
+- [ ] Cookie banner: “Essential only” dismisses it and it stays dismissed after reload; footer “Cookie preferences” reopens it.
+
+## 4. Custom domain later (optional)
+
+1. Pages project → **Custom domains → Set up a custom domain**; follow the DNS prompts (if the domain's DNS is on Cloudflare this is usually one click + automatic HTTPS).
+2. Update `SITE_URL` to `https://<custom-domain>` in environment variables.
+3. **Deployments → Retry deployment** (or push an empty commit) so canonicals/sitemap/robots rebuild with the new origin.
+4. Repeat step 3 checks. Consider a redirect from the `pages.dev` origin to the custom domain later.
+
+## 5. AdSense (later, separate step — approval is not guaranteed)
+
+- A `*.pages.dev` subdomain **can** be added as a site in AdSense: `pages.dev` is on the official Public Suffix List, and Google's AdSense help (“Site management is changing in AdSense”, answer/12170421) states that subdomains on platforms already in the Public Suffix List may be added as sites. That makes the site eligible to *apply*; approval still depends on Google's review of content and policy compliance and is **not guaranteed**. A custom domain remains optional (branding/control), not an eligibility requirement.
+- Only then: set `PUBLIC_ADS_ENABLED=true` + `PUBLIC_ADSENSE_CLIENT` (+ slot IDs), replace the commented placeholder in `public/ads.txt` with your real publisher line, add a Google-certified CMP for EEA/UK traffic, extend the CSP in `public/_headers` for Google ad origins, and update the privacy policy — then rebuild and verify labelled ad slots only.
+- Do not claim or imply AdSense approval before it is granted.
+
+## Rollback
+
+Pages keeps previous deployments: dashboard → Pages project → **Deployments → … → Rollback** to instantly revert to the last working build.
+
+## Cost notes
+
+$0 within free limits: Pages builds/bandwidth on the free plan comfortably cover this static site (full build output ≈ 2.5 MB). Watch Web3Forms free-plan submission quotas for the contact form. No Workers/KV/D1/R2 are used.

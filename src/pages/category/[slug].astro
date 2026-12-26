@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import { topics, art } from '../../lib/topics';
+import { ArrowRight } from 'lucide-astro';
+import { getCategoriesWithContent, getCategory } from '../../lib/guides';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => {
+  const categories = await getCategoriesWithContent();
+  return categories.map((category) => ({
+    params: { slug: category.slug },
+    props: { category },
+  }));
+}) satisfies GetStaticPaths;
+
+const { category } = Astro.props;
+const found = await getCategory(category.slug);
+if (!found) return Astro.redirect('/categories/');
+
+const title = `${found.name} guides`;
+const description = topics[found.slug] ?? title;
+const banner = topics[found.slug] ? '/images/topics/'+found.slug+'.webp' : '/images/coast.webp';
+const software=found.slug==='free-software';
+const excerpts:Record<string,string>={
+ 'free-video-editors-android':'Compare VN, YouCut, InShot and CapCut for quick cuts, captions and watermark limits.',
+ 'free-video-editors-pc':'Choose an editor for Windows, Mac or Linux, including lighter options for older laptops.'
+};
+---
+<BaseLayout title={title} description={description} path={`/category/${found.slug}/`} image={banner}>
+ <div class="container">
+  <Breadcrumb items={[{label:'Home',href:'/'},{label:'Topics',href:'/categories/'},{label:found.name}]} />
+  <div class="landscape">
+   <img src={banner} width="1536" height="332" alt="" fetchpriority="high" />
+   <div><h1>{found.name}</h1><p>{description}</p></div>
+  </div>
+  <section class="library">
+   <div class="line">
+    <h2>{software?'Choose your device':'Guides'}</h2>
+    <a href="/categories/">All topics <ArrowRight size={17}/></a>
+   </div>
+   <div class:list={['shelf',{software}]}>
+    {found.guides.map(g=>
+     <a href={'/guide/'+g.id+'/'}>
+      {art[g.id] && <img src={'/images/'+art[g.id]+'.webp'} width="820" height="334" alt="" />}
+      <div>
+       <h3>{g.id==='free-video-editors-pc'?'Free video editors for PC and Mac':g.id==='free-video-editors-android'?'Free video editors for Android':g.data.title}</h3>
+       <p>{excerpts[g.id]??g.data.description}</p>
+      </div>
+      <ArrowRight size={22}/>
+     </a>)}
+   </div>
+  </section>
+ </div>
+</BaseLayout>

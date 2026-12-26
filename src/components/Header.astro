@@ -1,0 +1,72 @@
+---
+import { Moon, Sun, Search, Menu, X } from 'lucide-astro';
+const links = [
+  ['/', 'Home'],
+  ['/categories/', 'Topics'],
+  ['/search/', 'All guides'],
+  ['/about/', 'About'],
+  ['/contact/', 'Contact'],
+];
+---
+<header class="mast">
+  <div class="container bar">
+    <a class="brand" href="/"><img width="36" height="36" alt="" src="/favicon.svg" />FixAtlas</a>
+    <nav id="links" aria-label="Main">
+      {links.map(([url, name]) => (
+        <a
+          href={url}
+          aria-current={
+            url === Astro.url.pathname ||
+            (url === '/categories/' && Astro.url.pathname.startsWith('/category/'))
+              ? 'page'
+              : undefined
+          }
+        >
+          {name}
+        </a>
+      ))}
+    </nav>
+    <div class="header-actions">
+      <a class="nav-search-pill" href="/search/" aria-label="Search all guides">
+        <Search size={16} />
+        <span>Search</span>
+        <kbd>/</kbd>
+      </a>
+      <a class="glass" aria-label="Search" href="/search/"><Search size={20} /></a>
+      <button id="theme" type="button" aria-label="Toggle dark mode"><Sun size={19} /><Moon size={19} /></button>
+      <button id="menu" type="button" aria-controls="links" aria-expanded="false" aria-label="Menu"><Menu size={20} /><X size={20} /></button>
+    </div>
+  </div>
+</header>
+<script>
+  const theme = document.querySelector('#theme')!;
+  const root = document.documentElement;
+  theme.setAttribute('aria-pressed', String(root.classList.contains('dark')));
+  theme.addEventListener('click', () => {
+    const dark = root.classList.toggle('dark');
+    theme.setAttribute('aria-pressed', String(dark));
+    try { localStorage.setItem('fixatlas-theme', dark ? 'dark' : 'light'); } catch {}
+  });
+  const menu = document.querySelector('#menu')!;
+  function expand(show: boolean) {
+    menu.setAttribute('aria-expanded', String(show));
+    document.querySelector('#links')!.classList.toggle('open', show);
+  }
+  menu.addEventListener('click', () => expand(menu.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      expand(false);
+      (menu as HTMLElement).focus();
+    }
+    if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement?.tagName || '')) && !e.ctrlKey && !e.metaKey) {
+      const searchInput = document.querySelector<HTMLInputElement>('input[type="search"]');
+      if (searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest('.mast')) expand(false);
+  });
+</script>

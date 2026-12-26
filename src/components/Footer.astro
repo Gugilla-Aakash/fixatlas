@@ -1,0 +1,55 @@
+---
+import { getCategoriesWithContent } from '../lib/guides';
+
+const categories = await getCategoriesWithContent();
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="logo-word">Fix<em>Atlas</em></span>
+        <p>
+          Clear, step-by-step fixes for everyday digital problems — written plainly, verified
+          against official vendor sources, and ordered safest-first.
+        </p>
+      </div>
+      <nav aria-label="Guide categories">
+        <h3>Topics</h3>
+        <ul>
+          {categories.map((c) => (
+            <li><a href={`/category/${c.slug}/`}>{c.name}</a></li>
+          ))}
+          <li><a href="/categories/">All topics</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="About FixAtlas">
+        <h3>About</h3>
+        <ul>
+          <li><a href="/about/">About us</a></li>
+          <li><a href="/editorial-policy/">Editorial policy</a></li>
+          <li><a href="/contact/">Contact & corrections</a></li>
+          <li><a href="/search/">Search all guides</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Legal">
+        <h3>Legal & Privacy</h3>
+        <ul>
+          <li><a href="/privacy-policy/">Privacy policy</a></li>
+          <li><a href="/terms/">Terms of use</a></li>
+          <li><a href="/disclaimer/">Disclaimer</a></li>
+          <li>
+            <button type="button" class="footer-pref-btn" onclick="window.openCookiePreferences && window.openCookiePreferences()">
+              Cookie preferences
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+    <div class="footer-base">
+      <span>© {year} FixAtlas. Independent troubleshooting guides.</span>
+      <span>Always verify menu names against official vendor help for your device version.</span>
+    </div>
+  </div>
+</footer>

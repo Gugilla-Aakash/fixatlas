@@ -1,0 +1,28 @@
+---
+import type { Guide } from '../lib/guides';
+import { slugify, formatDate, routeClassFor } from '../lib/guides';
+
+interface Props {
+  guide: Guide;
+  /** Show the description (lists) or keep it to title + date (compact rails). */
+  withDescription?: boolean;
+  /** Heading level so listing pages keep a logical h1 -> h2 -> h3 order. */
+  headingLevel?: 2 | 3;
+}
+
+const { guide, withDescription = true, headingLevel = 3 } = Astro.props;
+const Heading = `h${headingLevel}` as 'h2' | 'h3';
+const { title, description, category, updatedDate } = guide.data;
+---
+
+<li data-cat={slugify(category)} data-tags={guide.data.tags.join(" ")} class:list={["guide-row", routeClassFor(category)]}>
+  <a class="row-link" href={`/guide/${guide.id}/`}>
+    <span class="row-cat">{category}</span>
+    <span>
+      <Heading>{title}</Heading>
+      {withDescription && <p>{description}</p>}
+      <span class="row-date">Updated {formatDate(updatedDate)}</span>
+    </span>
+    <span class="row-arrow" aria-hidden="true">→</span>
+  </a>
+</li>

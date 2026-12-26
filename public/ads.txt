@@ -1,0 +1,4 @@
+# FixAtlas ads.txt — inactive placeholder.
+# Do not publish a publisher line until a real AdSense account is approved.
+# Format once approved:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

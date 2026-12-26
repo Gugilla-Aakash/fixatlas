@@ -1,0 +1,44 @@
+---
+/**
+ * CLS-safe, clearly labelled Google AdSense slot.
+ * Renders nothing unless PUBLIC_ADS_ENABLED=true and PUBLIC_ADSENSE_CLIENT are set.
+ */
+interface Props {
+  slot?: 'header' | 'article' | 'inArticle';
+  label?: string;
+}
+
+const { slot = 'article', label = 'Advertisement' } = Astro.props;
+
+const enabled =
+  import.meta.env.PUBLIC_ADS_ENABLED === 'true' && Boolean(import.meta.env.PUBLIC_ADSENSE_CLIENT);
+
+const slotIds: Record<string, string | undefined> = {
+  header: import.meta.env.PUBLIC_AD_SLOT_HEADER,
+  article: import.meta.env.PUBLIC_AD_SLOT_ARTICLE,
+  inArticle: import.meta.env.PUBLIC_AD_SLOT_IN_ARTICLE,
+};
+const slotId = slotIds[slot];
+---
+
+{enabled && (
+  <aside class="ad-slot" aria-label={label}>
+    <span class="ad-label">{label}</span>
+    {slotId ? (
+      <>
+        <ins
+          class="adsbygoogle"
+          style="display:block;width:100%"
+          data-ad-client={import.meta.env.PUBLIC_ADSENSE_CLIENT}
+          data-ad-slot={slotId}
+          data-ad-format={slot === 'inArticle' ? 'fluid' : 'auto'}
+          data-ad-layout={slot === 'inArticle' ? 'in-article' : undefined}
+          data-full-width-responsive="true"
+        />
+        <script is:inline>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+      </>
+    ) : (
+      <span>Ad slot configured — add your AdSense slot ID in environment variables.</span>
+    )}
+  </aside>
+)}

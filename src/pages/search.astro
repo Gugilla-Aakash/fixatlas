@@ -1,0 +1,112 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import GuideRow from '../components/GuideRow.astro';
+import { getPublishedGuides, getCategoriesWithContent } from '../lib/guides';
+
+const guides=await getPublishedGuides();
+const categories = await getCategoriesWithContent();
+---
+
+<BaseLayout
+  title="Search all guides"
+  description="Search FixAtlas guides by problem, app or keyword."
+  path="/search/"
+  noindex={true}
+>
+  <div class="container narrow">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Search' }]} />
+    <div class="page-head">
+      <h1>All guides</h1>
+      <p class="lede">Search by app or problem, or choose a topic.</p>
+    </div>
+
+    <div class="search-panel">
+      <form class="search-form" id="search-form" role="search" action="/search/" method="get">
+        <label class="skip-link" for="search-input">Search guides</label>
+        <input
+          id="search-input"
+          type="search"
+          name="q"
+          placeholder="Search FixAtlas…"
+          autocomplete="off"
+          aria-describedby="search-status"
+        />
+        <button class="btn" type="submit">Search</button>
+        <button class="btn btn-ghost" type="button" id="search-clear" hidden>Clear</button>
+      </form>
+      <div class="filter-row" role="group" aria-label="Filter by category">
+        <span class="kicker">Category</span>
+        <button type="button" class="chip" data-category="" aria-pressed="true">All</button>
+        {
+          categories.map((c) => (
+            <button type="button" class="chip" data-category={c.slug} aria-pressed="false">
+              {c.name}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <p class="search-status" id="search-status" role="status" aria-live="polite">
+      {guides.length} guides
+    </p>
+    <ul class="result-list row-list" id="result-list">{guides.map(g=><GuideRow guide={g} headingLevel={2}/>)}</ul>
+    <div class="empty-state" id="empty-state" hidden>
+      <h2>No guides matched that search</h2>
+      <p id="empty-detail">Try fewer words, or the app’s name plus the symptom — for example “Instagram purple”.</p>
+      <p>
+        <a href="/categories/">Browse categories</a> · <a href="/contact/">Suggest a topic</a>
+      </p>
+    </div>
+    <noscript>
+      <p>
+        Search needs JavaScript. You can also <a href="/categories/">browse guides by category</a> or
+        use the links on the <a href="/">homepage</a>.
+      </p>
+    </noscript>
+  </div>
+</BaseLayout>
+
+<script>
+ import {rank,words} from '../lib/search';
+ const input=document.querySelector<HTMLInputElement>('#search-input')!;
+ const list=document.getElementById('result-list')!;
+ const status=document.getElementById('search-status')!;
+ const clear=document.getElementById('search-clear')!;
+ const chips=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-category]'));
+ const rows=Array.from(list.querySelectorAll<HTMLElement>('li')).map(el=>{
+  const heading=el.querySelector('h2')!;
+  return {el,heading,title:heading.textContent!,details:el.textContent+' '+el.dataset.tags}
+ });
+ const params=new URLSearchParams(location.search);
+ input.value=params.get('q')||'';
+ let cat=chips.find(b=>b.dataset.category===params.get('cat'))?.dataset.category||'';
+ function update(){
+  const q=input.value.trim();
+  const terms=words(q);
+  const results=rows.map(r=>({...r,score:rank(q,r.title,r.details)}))
+   .filter(r=>r.score>=0&&(!cat||r.el.dataset.cat===cat)).sort((a,b)=>b.score-a.score);
+  for(const {heading,title} of results){
+   heading.replaceChildren();
+   for(const part of title.split(/(\w+)/)){
+    if(terms.includes(part.toLowerCase())){const mark=document.createElement('mark');mark.textContent=part;heading.append(mark)}
+    else heading.append(part)
+   }
+  }
+  list.replaceChildren(...results.map(r=>r.el));
+  for(const b of chips)b.setAttribute('aria-pressed',String(b.dataset.category===cat));
+  clear.hidden=!q&&!cat;
+  document.getElementById('empty-state')!.hidden=!!results.length;
+  status.textContent=results.length+' guide'+(results.length===1?'':'s')+' found';
+  const next=new URL(location.href);
+  for(const [key,v] of [['cat',cat],['q',q]])if(v)next.searchParams.set(key,v);else next.searchParams.delete(key);
+  if(next.href!==location.href)history.replaceState(null,'',next)
+ }
+ input.oninput=update;
+ input.form!.onsubmit=e=>{e.preventDefault();update()};
+ clear.onclick=()=>{input.value='';cat='';update();input.focus()};
+ for(const chip of chips)chip.onclick=()=>{cat=chip.dataset.category!;update()};
+ document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==input&&!e.ctrlKey&&!e.metaKey){e.preventDefault();input.focus()}});
+ update();
+</script>

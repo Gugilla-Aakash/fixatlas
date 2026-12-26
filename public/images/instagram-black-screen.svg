@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Diagram of a phone showing a black screen with a loading spinner">
+  <rect width="1200" height="675" fill="#e8eef4"/>
+  <rect x="440" y="60" width="320" height="540" rx="36" fill="#111820" stroke="#3a4a5a" stroke-width="6"/>
+  <circle cx="600" cy="325" r="42" fill="none" stroke="#9babb8" stroke-width="10" stroke-dasharray="70 195" stroke-linecap="round"/>
+  <text x="600" y="460" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#c3cedb">Messages not loading</text>
+  <text x="600" y="645" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" fill="#5a6572">Original diagram — not a screenshot</text>
+</svg>

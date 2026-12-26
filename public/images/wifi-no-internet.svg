@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Diagram of a router with a Wi-Fi signal">
+  <rect width="1200" height="675" fill="#e8eef4"/>
+  <g fill="none" stroke="#1e3542" stroke-width="18" stroke-linecap="round">
+    <path d="M400 330a280 280 0 0 1 400 0"/>
+    <path d="M470 405a180 180 0 0 1 260 0"/>
+    <path d="M540 480a85 85 0 0 1 120 0"/>
+  </g>
+  <circle cx="600" cy="545" r="22" fill="#a83a24"/>
+  <rect x="470" y="580" width="260" height="36" rx="18" fill="#1e3542"/>
+  <text x="600" y="95" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="bold" fill="#17202a">Connected — but no Internet?</text>
+  <text x="600" y="650" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" fill="#5a6572">Original diagram — not a screenshot</text>
+</svg>

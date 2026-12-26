@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import { getCategoriesWithContent, routeClassFor } from '../../lib/guides';
+import { topics } from '../../lib/topics';
+
+const categories = await getCategoriesWithContent();
+---
+
+<BaseLayout
+  title="Topics"
+  description="Browse FixAtlas guides by category — Instagram, WhatsApp, Internet and Wi-Fi, Windows and PC, Phones and Battery, Browsers, File Formats, and Free Software."
+  path="/categories/"
+>
+  <div class="container">
+    <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Topics' }]} />
+    <div class="page-head">
+      <h1>Topics</h1>
+      <p class="lede">Choose an app, device, or topic to browse all verified guides.</p>
+    </div>
+    <ul class="category-rows">
+      {categories.map((c) => (
+        <li>
+          <a class:list={['cat-link', routeClassFor(c.slug)]} href={`/category/${c.slug}/`}>
+            <img src={'/images/topics/' + c.slug + '.webp'} width="180" height="86" alt="" />
+            <span>
+              <h2>{c.name}</h2>
+              <span class="meta">{topics[c.slug] ?? ''}</span>
+            </span>
+            <span class="cat-count">{c.guides.length} {c.guides.length === 1 ? 'guide' : 'guides'}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p style="margin: 1.8rem 0 3rem;">
+      Can’t find your problem? <a href="/search/">Search all guides</a> or <a href="/contact/">suggest a new topic</a>.
+    </p>
+  </div>
+</BaseLayout>

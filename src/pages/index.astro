@@ -1,0 +1,91 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import {getPublishedGuides,getCategoriesWithContent} from '../lib/guides';
+import {Search,ArrowRight,Wifi,Files,Clapperboard,MessageCircle,Camera,BookOpen,Smartphone,Monitor,Globe,ChevronRight} from 'lucide-astro';
+import '../styles/field-guide.css';
+const guides=await getPublishedGuides();
+const cats=await getCategoriesWithContent();
+const icons:Record<string,typeof Wifi>={instagram:Camera,whatsapp:MessageCircle,'internet-and-wi-fi':Wifi,'free-software':Clapperboard,'file-formats':Files,'browsers-and-web':Globe,'phones-and-battery':Smartphone,'windows-and-pc':Monitor};
+const preferred=['instagram-messages-black-screen','wifi-connected-no-internet','free-video-editors-pc'];
+const featured=preferred.map(id=>guides.find(g=>g.id===id)).filter((g):g is typeof guides[number]=>!!g);
+const image:Record<string,string>={'instagram-messages-black-screen':'/images/cover0-small.webp','wifi-connected-no-internet':'/images/cover1-small.webp','free-video-editors-pc':'/images/cover2-small.webp'};
+const order=['internet-and-wi-fi','instagram','whatsapp','phones-and-battery','windows-and-pc','browsers-and-web','file-formats','free-software'];
+const ordered=[...cats].sort((a,b)=>(order.indexOf(a.slug)<0?99:order.indexOf(a.slug))-(order.indexOf(b.slug)<0?99:order.indexOf(b.slug)));
+---
+<BaseLayout title="Tech troubleshooting and how-to guides" description="Find practical fixes for everyday phone, computer, internet and app problems." path="/">
+ <div class="container field-guide">
+  <aside class="fg-sidebar">
+   <h2>Browse topics</h2>
+   <nav aria-label="Browse by topic">
+   {ordered.map(c=>{const Icon=icons[c.slug]||BookOpen;return <a href={'/category/'+c.slug+'/'}><Icon size={19}/><span>{c.name}</span><small>{c.guides.length}</small></a>})}
+   <a class="fg-all" href="/search/"><BookOpen size={19}/><span>All guides</span><small>{guides.length}</small></a>
+   </nav>
+   <div class="fg-help"><p>Can't find your issue?</p><a href="/contact/">Suggest a guide <ArrowRight size={16}/></a></div>
+  </aside>
+  <div class="fg-main">
+   <section class="fg-intro">
+    <h1>Find a fix.</h1>
+    <p>Search by the error, app or device you're having trouble with.</p>
+    <div class="quick"><form role="search" class="finder" action="/search/" method="get">
+     <Search aria-hidden="true" size={22}/>
+     <input type="search" name="q" aria-label="Search guides" autocomplete="off" placeholder="e.g. Wi-Fi connected but no internet" aria-controls="suggestions"/>
+     <button type="submit" aria-label="Search"><span>Search</span><ArrowRight size={18}/></button>
+    </form>
+    <div id="suggestions" class="suggestions" hidden>
+     {guides.map(g=><a href={'/guide/'+g.id+'/'} data-details={[g.data.category,g.data.description,...g.data.tags].join(' ')}>{g.data.title}</a>)}
+    </div></div>
+   </section>
+   {featured.length>0 && <section class="fg-featured">
+    <div class="fg-heading"><h2>Start here</h2><a href="/search/">All guides <ArrowRight size={16}/></a></div>
+    <div class="fg-picks">
+     {featured.map(g=><a href={'/guide/'+g.id+'/'}><img src={image[g.id]} width="850" height="410" alt=""/><div><span>{g.data.category}</span><h3>{g.data.title}</h3></div><ChevronRight size={18}/></a>)}
+    </div>
+   </section>}
+   <AdSlot slot="header"/>
+   <section class="fg-library">
+    <div class="fg-heading"><h2>Explore the library</h2><span>{guides.length} guides</span></div>
+    <div class="fg-groups">
+     {ordered.map(c=>{const Icon=icons[c.slug]||BookOpen;return <section class="fg-group">
+      <a class="fg-category" href={'/category/'+c.slug+'/'}><Icon size={20}/><h3>{c.name}</h3><ArrowRight size={17}/></a>
+      <ul>{c.guides.slice(0,4).map(g=><li><a href={'/guide/'+g.id+'/'}>{g.data.title}<ChevronRight size={15}/></a></li>)}</ul>
+      {c.guides.length>4&&<a class="fg-more" href={'/category/'+c.slug+'/'}>View all {c.guides.length} guides</a>}
+     </section>})}
+    </div>
+   </section>
+  </div>
+ </div>
+</BaseLayout>
+<script>
+ import {rank} from '../lib/search';
+ const box=document.querySelector<HTMLElement>('.quick')!;
+ const input=box.querySelector('input')!;
+ const panel=box.querySelector<HTMLElement>('.suggestions')!;
+ const items=Array.from(panel.querySelectorAll('a'));
+ function suggest(){
+  const q=input.value.trim();
+  const matches=items.map(a=>({a,n:rank(q,a.textContent!,a.dataset.details!)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,6);
+  panel.replaceChildren(...matches.map(x=>x.a));
+  if(q&&!matches.length){
+    const fallback=document.createElement('a');
+    fallback.href='/search/';
+    fallback.textContent='No matches. Browse all guides →';
+    panel.append(fallback)
+  }
+  panel.hidden=!q;
+ }
+ document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&document.activeElement!==input){e.preventDefault();input.focus()}
+ });
+ input.addEventListener('input',suggest);
+ input.addEventListener('focus',suggest);
+ box.addEventListener('focusout',e=>{if(!box.contains(e.relatedTarget as Node))panel.hidden=true});
+ box.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){input.focus();panel.hidden=true}
+  if(!panel.hidden&&['ArrowDown','ArrowUp'].includes(e.key)){
+   const links=[input,...panel.querySelectorAll('a')];
+   const i=links.indexOf(e.target as HTMLInputElement);
+   e.preventDefault();links[(i+links.length+(e.key==='ArrowDown'?1:-1))%links.length].focus()
+  }
+ });
+</script>

@@ -1,0 +1,42 @@
+---
+/**
+ * Lightweight, accessible Cookie & Advertising Consent Banner.
+ * Stores visitor preference in localStorage and allows re-opening from the footer or privacy policy.
+ */
+---
+<div id="cookie-banner" class="cookie-banner" role="dialog" aria-label="Cookie preferences" hidden>
+  <p>
+    FixAtlas uses essential storage for your theme preference and may use cookies for measurement or
+    advertising once enabled. Read our <a href="/privacy-policy/">Privacy Policy</a>.
+  </p>
+  <div class="cookie-actions">
+    <button type="button" class="btn btn-ghost" id="cookie-essential">Essential only</button>
+    <button type="button" class="btn" id="cookie-accept">Accept all</button>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var KEY = 'fixatlas-cookie-consent';
+    var banner = document.getElementById('cookie-banner');
+    if (!banner) return;
+    function getSaved() {
+      try { return localStorage.getItem(KEY); } catch (e) { return null; }
+    }
+    function setSaved(val) {
+      try { localStorage.setItem(KEY, val); } catch (e) {}
+      banner.hidden = true;
+    }
+    if (!getSaved()) {
+      banner.hidden = false;
+    }
+    var accept = document.getElementById('cookie-accept');
+    var essential = document.getElementById('cookie-essential');
+    if (accept) accept.addEventListener('click', function () { setSaved('all'); });
+    if (essential) essential.addEventListener('click', function () { setSaved('essential'); });
+    window.openCookiePreferences = function () {
+      banner.hidden = false;
+      if (accept) accept.focus();
+    };
+  })();
+</script>

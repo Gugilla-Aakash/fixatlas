@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Diagram of a video editing timeline">
+  <rect width="1200" height="675" fill="#16222e"/>
+  <rect x="90" y="80" width="1020" height="300" rx="12" fill="#223140"/>
+  <polygon points="560,180 560,280 650,230" fill="#e88a6d"/>
+  <rect x="90" y="425" width="300" height="66" rx="6" fill="#a83a24"/>
+  <rect x="402" y="425" width="220" height="66" rx="6" fill="#2e7d5b"/>
+  <rect x="634" y="425" width="330" height="66" rx="6" fill="#c9a227"/>
+  <rect x="90" y="515" width="1020" height="24" rx="5" fill="#2c3d4f"/>
+  <rect x="90" y="515" width="180" height="24" rx="5" fill="#e88a6d"/>
+  <text x="600" y="620" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" fill="#9fb4c0">Original diagram — not a screenshot</text>
+</svg>
